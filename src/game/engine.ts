@@ -389,9 +389,10 @@ export class LabyrinthEngine {
       e.preventDefault();
       if (this.mode === 'PLAYING') this.setMode('BRAIN');
       else if (this.mode === 'BRAIN') this.setMode('PLAYING');
-    } else if (e.code === 'KeyP') {
+    } else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (this.mode === 'PLAYING') this.setMode('PAUSED');
       else if (this.mode === 'PAUSED') this.setMode('PLAYING');
+      else if (this.mode === 'BRAIN') this.setMode('PLAYING');
     } else if (e.code === 'KeyF' && this.mode === 'PLAYING') {
       if (this.player.battery > 0) {
         this.player.flashlightOn = !this.player.flashlightOn;
@@ -490,7 +491,7 @@ export class LabyrinthEngine {
     this.maze = maze;
     this.wallRecords = [];
     this.shiftAnim = [];
-    this.shiftTimer = BALANCE.MAZE_SHIFT_INTERVAL_SEC;
+    this.shiftTimer = cfg.shiftInterval;
     this.shiftWarningPlayed = false;
     this.elapsedSec = 0;
     this.noiseScore = 0;
@@ -1214,7 +1215,9 @@ export class LabyrinthEngine {
     const cfg = LEVELS[this.levelIdx];
     this.cb.onHUDUpdate({
       elapsedSec: this.elapsedSec,
+      levelId: cfg.id,
       levelName: cfg.name,
+      tier: cfg.tier,
       rows: cfg.rows,
       cols: cfg.cols,
       hasKey: this.player.hasKey,
@@ -1526,7 +1529,7 @@ export class LabyrinthEngine {
         }
         if (this.shiftTimer <= 0) {
           this.triggerMazeShift();
-          this.shiftTimer = BALANCE.MAZE_SHIFT_INTERVAL_SEC;
+          this.shiftTimer = LEVELS[this.levelIdx].shiftInterval;
           this.shiftWarningPlayed = false;
         }
 

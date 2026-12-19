@@ -64,22 +64,32 @@ export function JumpScareOverlay() {
 }
 
 interface PauseModalProps {
+  levelId: number;
+  levelTier: string;
+  elapsedSec: number;
   muted: boolean;
   volume: number;
+  confirmingExit?: boolean;
   onToggleMute: () => void;
   onVolumeChange: (v: number) => void;
   onResume: () => void;
   onRestart: () => void;
+  onInspectBrain: () => void;
   onMenu: () => void;
 }
 
 export function PauseModal({
+  levelId,
+  levelTier,
+  elapsedSec,
   muted,
   volume,
+  confirmingExit = false,
   onToggleMute,
   onVolumeChange,
   onResume,
   onRestart,
+  onInspectBrain,
   onMenu,
 }: PauseModalProps) {
   return (
@@ -90,50 +100,93 @@ export function PauseModal({
           'radial-gradient(circle at 50% 45%, rgba(10, 12, 16, 0.58) 0%, rgba(5, 6, 9, 0.92) 78%)',
       }}
     >
-      <div className="flex w-[min(520px,94vw)] flex-col gap-5 border border-slate-200/15 bg-[#0a0d11]/92 px-10 py-9">
-        <h2 className="font-display text-3xl font-bold tracking-wide text-[#eceae4]">Paused</h2>
-        <div className="flex items-center gap-3 font-mono text-[11px] text-[#98a2ab]">
-          <button
-            type="button"
-            onClick={onToggleMute}
-            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-3 py-1.5 text-[#eceae4] hover:border-slate-200/40"
-          >
-            {muted ? 'Audio: Off' : 'Audio: On'}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.02}
-            value={volume}
-            onChange={(e) => onVolumeChange(Number(e.target.value))}
-            aria-label="Master volume"
-            className="flex-1 cursor-pointer accent-[#e59a32]"
-          />
+      <div className="flex w-[min(520px,94vw)] flex-col gap-5 border border-slate-200/15 bg-[#0a0d11]/94 px-10 py-9">
+        <div>
+          <h2 className="font-display text-3xl font-bold tracking-wide text-[#eceae4]">
+            {confirmingExit ? 'Exit Run?' : 'Paused'}
+          </h2>
+          <p className="mt-1 font-mono text-xs text-[#98a2ab] tabular-nums">
+            Level {levelId} / 100 · {levelTier} · {formatTime(elapsedSec)}
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={onResume}
-            className="cursor-pointer whitespace-nowrap border border-[#f05a50] bg-[#d9382e] px-5 py-2.5 font-mono text-xs font-semibold tracking-wider text-white hover:bg-[#b92d24]"
-          >
-            Resume
-          </button>
-          <button
-            type="button"
-            onClick={onRestart}
-            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-5 py-2.5 font-mono text-xs tracking-wider text-[#eceae4] hover:border-slate-200/40"
-          >
-            Restart Level
-          </button>
-          <button
-            type="button"
-            onClick={onMenu}
-            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-5 py-2.5 font-mono text-xs tracking-wider text-[#eceae4] hover:border-slate-200/40"
-          >
-            Main Menu
-          </button>
-        </div>
+
+        {confirmingExit ? (
+          <>
+            <p className="text-sm leading-relaxed text-[#98a2ab]">
+              Return to the main menu? Your current maze progress on Level {levelId} will be lost,
+              while your unlocked record and adaptive AI settings stay saved.
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={onMenu}
+                className="cursor-pointer whitespace-nowrap border border-[#f05a50] bg-[#d9382e] px-5 py-2.5 font-mono text-xs font-semibold tracking-wider text-white hover:bg-[#b92d24]"
+              >
+                Confirm Exit
+              </button>
+              <button
+                type="button"
+                onClick={onResume}
+                className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-5 py-2.5 font-mono text-xs tracking-wider text-[#eceae4] hover:border-slate-200/40"
+              >
+                Keep Playing
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-3 font-mono text-[11px] text-[#98a2ab]">
+              <button
+                type="button"
+                onClick={onToggleMute}
+                className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-3 py-1.5 text-[#eceae4] hover:border-slate-200/40"
+              >
+                {muted ? 'Audio: Off' : 'Audio: On'}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.02}
+                value={volume}
+                onChange={(e) => onVolumeChange(Number(e.target.value))}
+                aria-label="Master volume"
+                className="flex-1 cursor-pointer accent-[#e59a32]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={onResume}
+                className="cursor-pointer whitespace-nowrap border border-[#f05a50] bg-[#d9382e] px-5 py-2.5 font-mono text-xs font-semibold tracking-wider text-white hover:bg-[#b92d24]"
+              >
+                Resume
+              </button>
+              <button
+                type="button"
+                onClick={onRestart}
+                className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-5 py-2.5 font-mono text-xs tracking-wider text-[#eceae4] hover:border-slate-200/40"
+              >
+                Restart Level
+              </button>
+              <button
+                type="button"
+                onClick={onInspectBrain}
+                className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a] px-5 py-2.5 font-mono text-xs tracking-wider text-[#eceae4] hover:border-slate-200/40"
+              >
+                AI Brain
+              </button>
+              <button
+                type="button"
+                onClick={onMenu}
+                className="cursor-pointer whitespace-nowrap border border-[#d9382e]/50 bg-[#241010] px-5 py-2.5 font-mono text-xs tracking-wider text-[#f08b84] hover:border-[#f05a50] hover:text-white"
+              >
+                Exit to Menu
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

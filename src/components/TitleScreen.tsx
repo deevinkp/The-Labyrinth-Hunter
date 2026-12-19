@@ -1,7 +1,8 @@
-import { LEVELS } from '../game/constants';
+import { LEVELS, TOTAL_LEVELS } from '../game/constants';
 
 interface TitleScreenProps {
   selectedLevelIdx: number;
+  highestCleared: number;
   muted: boolean;
   volume: number;
   onSelectLevel: (idx: number) => void;
@@ -10,8 +11,11 @@ interface TitleScreenProps {
   onVolumeChange: (v: number) => void;
 }
 
+const MILESTONES = [1, 10, 25, 50, 75, 100];
+
 export function TitleScreen({
   selectedLevelIdx,
+  highestCleared,
   muted,
   volume,
   onSelectLevel,
@@ -19,6 +23,9 @@ export function TitleScreen({
   onToggleMute,
   onVolumeChange,
 }: TitleScreenProps) {
+  const cfg = LEVELS[selectedLevelIdx];
+  const clampIdx = (lvlNum: number) => Math.max(0, Math.min(TOTAL_LEVELS - 1, lvlNum - 1));
+
   return (
     <div
       className="fixed inset-0 z-30 flex items-center justify-center p-6"
@@ -27,7 +34,7 @@ export function TitleScreen({
           'radial-gradient(circle at 50% 45%, rgba(10, 12, 16, 0.58) 0%, rgba(5, 6, 9, 0.92) 78%)',
       }}
     >
-      <div className="flex w-full max-w-[680px] flex-col items-center gap-5 border border-slate-200/15 bg-[#07090c]/78 px-10 py-11 text-center">
+      <div className="flex w-full max-w-[680px] flex-col items-center gap-5 border border-slate-200/15 bg-[#07090c]/78 px-10 py-10 text-center">
         <h1
           className="font-display title-flicker text-[clamp(2.1rem,5vw,3.5rem)] font-bold leading-[1.08] tracking-[0.08em] text-[#eceae4]"
           style={{ textWrap: 'balance' }}
@@ -35,25 +42,70 @@ export function TitleScreen({
           The Labyrinth Hunter
         </h1>
         <p className="max-w-[48ch] text-sm leading-relaxed text-[#98a2ab]">
-          Find the key, unlock the exit, and outsmart a hunting AI that learns your routes, listens
-          to your footsteps, and hunts through a shifting maze.
+          Survive 100 escalating mazes. Find the key, unlock the exit, and outsmart a hunting AI
+          that learns your routes, listens to your footsteps, and adapts as you climb.
         </p>
 
-        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Select level">
-          {LEVELS.map((lvl, idx) => (
+        {/* 1-100 Level Picker */}
+        <div className="flex w-full max-w-[460px] flex-col items-center gap-2.5 border-y border-slate-200/12 py-4">
+          <div className="flex items-center gap-2">
             <button
-              key={lvl.id}
               type="button"
-              onClick={() => onSelectLevel(idx)}
-              className={`cursor-pointer whitespace-nowrap border px-3.5 py-2 font-mono text-xs tracking-wider transition-colors ${
-                selectedLevelIdx === idx
-                  ? 'border-[#e59a32] bg-[#e59a32]/20 text-[#e59a32]'
-                  : 'border-slate-200/15 bg-[#10141a]/90 text-[#eceae4] hover:border-slate-200/40'
-              }`}
+              onClick={() => onSelectLevel(Math.max(0, selectedLevelIdx - 1))}
+              disabled={selectedLevelIdx === 0}
+              aria-label="Previous level"
+              className="cursor-pointer border border-slate-200/15 bg-[#10141a]/90 px-3 py-1.5 font-mono text-xs text-[#eceae4] transition-colors hover:border-slate-200/40 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {lvl.name} · {lvl.rows}×{lvl.cols}
+              −
             </button>
-          ))}
+            <label className="flex items-center gap-2 font-mono text-xs text-[#98a2ab]">
+              <span>Level</span>
+              <input
+                type="number"
+                min={1}
+                max={TOTAL_LEVELS}
+                value={cfg.id}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!Number.isNaN(val)) onSelectLevel(clampIdx(val));
+                }}
+                aria-label="Level number"
+                className="w-16 border border-slate-200/20 bg-[#0d1117] px-2 py-1.5 text-center font-mono text-sm font-semibold text-[#eceae4] tabular-nums focus:border-[#e59a32] focus:outline-none"
+              />
+              <span>/ {TOTAL_LEVELS}</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => onSelectLevel(Math.min(TOTAL_LEVELS - 1, selectedLevelIdx + 1))}
+              disabled={selectedLevelIdx === TOTAL_LEVELS - 1}
+              aria-label="Next level"
+              className="cursor-pointer border border-slate-200/15 bg-[#10141a]/90 px-3 py-1.5 font-mono text-xs text-[#eceae4] transition-colors hover:border-slate-200/40 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
+
+          <div className="font-mono text-[11px] text-[#98a2ab] tabular-nums">
+            {cfg.tier} · {cfg.rows}×{cfg.cols} · Shift {cfg.shiftInterval}s
+            {highestCleared > 0 ? ` · Cleared ${highestCleared}/${TOTAL_LEVELS}` : ''}
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Jump to milestone level">
+            {MILESTONES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onSelectLevel(m - 1)}
+                className={`cursor-pointer whitespace-nowrap border px-2.5 py-1 font-mono text-[11px] tabular-nums transition-colors ${
+                  cfg.id === m
+                    ? 'border-[#e59a32] bg-[#e59a32]/20 text-[#e59a32]'
+                    : 'border-slate-200/15 bg-[#10141a]/90 text-[#98a2ab] hover:border-slate-200/40 hover:text-[#eceae4]'
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
         </div>
 
         <button
@@ -61,7 +113,7 @@ export function TitleScreen({
           onClick={onPlay}
           className="cursor-pointer whitespace-nowrap border border-[#f05a50] bg-[#d9382e] px-7 py-2.5 font-mono text-xs font-semibold tracking-wider text-white transition-colors hover:bg-[#b92d24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e59a32]"
         >
-          Click to Play
+          Play Level {cfg.id}
         </button>
 
         <div className="flex w-[260px] items-center gap-3 font-mono text-[11px] text-[#98a2ab]">
@@ -109,7 +161,7 @@ export function TitleScreen({
             <strong className="mr-1.5 font-semibold text-[#eceae4]">Tab</strong> AI Brain debug view
           </span>
           <span>
-            <strong className="mr-1.5 font-semibold text-[#eceae4]">P</strong> Pause menu
+            <strong className="mr-1.5 font-semibold text-[#eceae4]">P / Esc</strong> Pause & exit menu
           </span>
         </div>
       </div>

@@ -18,15 +18,34 @@ import { GameHUD } from './components/GameHUD';
 import { AIBrainOverlay } from './components/AIBrainOverlay';
 import { DeathModal, JumpScareOverlay, PauseModal, WinModal } from './components/Modals';
 
+function loadHighestCleared(): number {
+  try {
+    const raw = localStorage.getItem(BALANCE.PROGRESS_STORAGE_KEY);
+    return raw ? Math.max(0, Math.min(LEVELS.length, parseInt(raw, 10) || 0)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveHighestCleared(lvl: number): void {
+  try {
+    localStorage.setItem(BALANCE.PROGRESS_STORAGE_KEY, String(lvl));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const INITIAL_HUD: HUDState = {
   elapsedSec: 0,
+  levelId: LEVELS[0].id,
   levelName: LEVELS[0].name,
+  tier: LEVELS[0].tier,
   rows: LEVELS[0].rows,
   cols: LEVELS[0].cols,
   hasKey: false,
   fragsCollected: 0,
   decoysLeft: LEVELS[0].decoys,
-  shiftTimer: BALANCE.MAZE_SHIFT_INTERVAL_SEC,
+  shiftTimer: LEVELS[0].shiftInterval,
   stamina: BALANCE.PLAYER_MAX_STAMINA,
   maxStamina: BALANCE.PLAYER_MAX_STAMINA,
   battery: BALANCE.FLASHLIGHT_BATTERY_MAX,
@@ -45,6 +64,8 @@ export default function App() {
 
   const [mode, setMode] = useState<GameMode>('TITLE');
   const [selectedLevelIdx, setSelectedLevelIdx] = useState(0);
+  const [highestCleared, setHighestCleared] = useState<number>(() => loadHighestCleared());
+  const [confirmingExit, setConfirmingExit] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.7);
   const [hud, setHud] = useState<HUDState>(INITIAL_HUD);
@@ -59,11 +80,21 @@ export default function App() {
     if (!container) return;
 
     const engine = new LabyrinthEngine(container, {
-      onModeChange: setMode,
+      onModeChange: (next) => {
+        setMode(next);
+        if (next !== 'PAUSED') setConfirmingExit(false);
+      },
       onHUDUpdate: setHud,
       onBrainUpdate: setTelemetry,
       onDeath: setEndStats,
-      onWin: setEndStats,
+      onWin: (stats) => {
+        setEndStats(stats);
+        setHighestCleared((prev) => {
+          const updated = Math.max(prev, stats.levelId);
+          saveHighestCleared(updated);
+          return updated;
+        });
+      },
       onJumpScare: setJumpScare,
       onLockerOverlay: setLockerActive,
       onEffects: (hb, ca) => {
@@ -86,8 +117,14 @@ export default function App() {
   }, []);
 
   const handlePlay = useCallback(() => {
+    setConfirmingExit(false);
     engineRef.current?.startLevel(selectedLevelIdx);
   }, [selectedLevelIdx]);
+
+  const handleOpenExitConfirm = useCallback(() => {
+    setConfirmingExit(true);
+    engineRef.current?.setMode('PAUSED');
+  }, []);
 
   const handleToggleMute = useCallback(() => {
     if (!engineRef.current) return;
@@ -163,6 +200,11 @@ export default function App() {
         <GameHUD
           hud={hud}
           muted={muted}
+          onPause={() => {
+            setConfirmingExit(false);
+            engineRef.current?.setMode('PAUSED');
+          }}
+          onExit={handleOpenExitConfirm}
           onToggleBrain={() => engineRef.current?.setMode(mode === 'BRAIN' ? 'PLAYING' : 'BRAIN')}
           onToggleMute={handleToggleMute}
           onBindMinimap={handleBindMinimap}
@@ -180,6 +222,7 @@ export default function App() {
       {mode === 'TITLE' && (
         <TitleScreen
           selectedLevelIdx={selectedLevelIdx}
+          highestCleared={highestCleared}
           muted={muted}
           volume={volume}
           onSelectLevel={handleSelectLevel}
@@ -191,20 +234,39 @@ export default function App() {
 
       {mode === 'PAUSED' && (
         <PauseModal
+          levelId={hud.levelId}
+          levelTier={hud.tier}
+          elapsedSec={hud.elapsedSec}
           muted={muted}
           volume={volume}
+          confirmingExit={confirmingExit}
           onToggleMute={handleToggleMute}
           onVolumeChange={handleVolumeChange}
-          onResume={() => engineRef.current?.setMode('PLAYING')}
-          onRestart={() => engineRef.current?.startLevel(engineRef.current.levelIdx)}
-          onMenu={() => engineRef.current?.returnToTitle()}
+          onResume={() => {
+            setConfirmingExit(false);
+            engineRef.current?.setMode('PLAYING');
+          }}
+          onRestart={() => {
+            setConfirmingExit(false);
+            if (engineRef.current) engineRef.current.startLevel(engineRef.current.levelIdx);
+          }}
+          onInspectBrain={() => {
+            setConfirmingExit(false);
+            engineRef.current?.setMode('BRAIN');
+          }}
+          onMenu={() => {
+            setConfirmingExit(false);
+            engineRef.current?.returnToTitle();
+          }}
         />
       )}
 
       {mode === 'DEATH' && endStats && (
         <DeathModal
           stats={endStats}
-          onRetry={() => engineRef.current?.startLevel(engineRef.current.levelIdx)}
+          onRetry={() => {
+            if (engineRef.current) engineRef.current.startLevel(engineRef.current.levelIdx);
+          }}
           onInspectBrain={() => engineRef.current?.setMode('BRAIN')}
           onMenu={() => engineRef.current?.returnToTitle()}
         />
@@ -216,6 +278,7 @@ export default function App() {
           onNext={() => {
             const cur = engineRef.current?.levelIdx ?? 0;
             const next = cur + 1 >= LEVELS.length ? 0 : cur + 1;
+            setSelectedLevelIdx(next);
             engineRef.current?.startLevel(next);
           }}
           onMenu={() => engineRef.current?.returnToTitle()}

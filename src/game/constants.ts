@@ -15,6 +15,7 @@ export interface WorldPoint {
 export interface LevelConfig {
   id: number;
   name: string;
+  tier: string;
   rows: number;
   cols: number;
   enemySpeed: number;
@@ -24,6 +25,7 @@ export interface LevelConfig {
   lockers: number;
   decoys: number;
   shiftWalls: number;
+  shiftInterval: number;
   braidRate: number;
 }
 
@@ -51,7 +53,9 @@ export interface AlgorithmComparison {
 
 export interface HUDState {
   elapsedSec: number;
+  levelId: number;
   levelName: string;
+  tier: string;
   rows: number;
   cols: number;
   hasKey: boolean;
@@ -94,6 +98,8 @@ export interface BrainTelemetry {
   comparison: AlgorithmComparison;
 }
 
+export const TOTAL_LEVELS = 100;
+
 export const BALANCE = {
   CELL_SIZE: 4.0,
   WALL_HEIGHT: 3.8,
@@ -123,52 +129,38 @@ export const BALANCE = {
   VISION_HALF_ANGLE_RAD: (52 * Math.PI) / 180,
   VISION_DARK_MULT: 0.46,
   STORAGE_KEY: 'labyrinth_hunter_adapt_v1',
+  PROGRESS_STORAGE_KEY: 'labyrinth_hunter_progress_v1',
 };
 
-export const LEVELS: LevelConfig[] = [
-  {
-    id: 1,
-    name: 'Level 1',
-    rows: 10,
-    cols: 10,
-    enemySpeed: 2.25,
-    visionRange: 14.5,
-    batteryDrain: 1.35,
-    batteries: 3,
-    lockers: 3,
-    decoys: 2,
-    shiftWalls: 3,
-    braidRate: 0.22,
-  },
-  {
-    id: 2,
-    name: 'Level 2',
-    rows: 14,
-    cols: 14,
-    enemySpeed: 2.52,
-    visionRange: 16.5,
-    batteryDrain: 1.65,
-    batteries: 4,
-    lockers: 4,
-    decoys: 3,
-    shiftWalls: 4,
-    braidRate: 0.2,
-  },
-  {
-    id: 3,
-    name: 'Level 3',
-    rows: 18,
-    cols: 18,
-    enemySpeed: 2.78,
-    visionRange: 18.5,
-    batteryDrain: 1.95,
-    batteries: 5,
-    lockers: 5,
-    decoys: 3,
-    shiftWalls: 5,
-    braidRate: 0.18,
-  },
-];
+function tierForLevel(id: number): string {
+  if (id <= 15) return 'Outer Halls';
+  if (id <= 35) return 'Sunken Vaults';
+  if (id <= 60) return 'Deep Catacombs';
+  if (id <= 85) return 'Abyssal Wing';
+  return 'The Core';
+}
+
+export const LEVELS: LevelConfig[] = Array.from({ length: TOTAL_LEVELS }, (_, i) => {
+  const id = i + 1;
+  const t = i / (TOTAL_LEVELS - 1); // 0..1 progression
+  const size = Math.min(24, 10 + Math.floor(i / 7));
+  return {
+    id,
+    name: `Level ${id}`,
+    tier: tierForLevel(id),
+    rows: size,
+    cols: size,
+    enemySpeed: Number((2.2 + t * 1.45).toFixed(2)),
+    visionRange: Number((14.0 + t * 8.5).toFixed(1)),
+    batteryDrain: Number((1.3 + t * 1.35).toFixed(2)),
+    batteries: Math.min(8, 3 + Math.floor(size / 4) - 2),
+    lockers: Math.min(8, 3 + Math.floor(size / 4) - 2),
+    decoys: Math.min(5, 2 + Math.floor(i / 28)),
+    shiftWalls: Math.min(8, 2 + Math.floor(i / 15)),
+    shiftInterval: Math.round(48 - t * 22),
+    braidRate: Number((0.24 - t * 0.11).toFixed(2)),
+  };
+});
 
 export const DIRS: ReadonlyArray<{ key: DirKey; dr: number; dc: number; opp: DirKey }> = [
   { key: 'N', dr: -1, dc: 0, opp: 'S' },

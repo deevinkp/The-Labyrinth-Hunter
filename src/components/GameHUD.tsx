@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { formatTime, type HUDState } from '../game/constants';
+import { TOTAL_LEVELS, formatTime, type HUDState } from '../game/constants';
 
 interface GameHUDProps {
   hud: HUDState;
   muted: boolean;
+  onPause: () => void;
+  onExit: () => void;
   onToggleBrain: () => void;
   onToggleMute: () => void;
   onBindMinimap: (cv: HTMLCanvasElement | null) => void;
@@ -12,6 +14,8 @@ interface GameHUDProps {
 export function GameHUD({
   hud,
   muted,
+  onPause,
+  onExit,
   onToggleBrain,
   onToggleMute,
   onBindMinimap,
@@ -43,7 +47,11 @@ export function GameHUD({
           <span className="text-[15px] font-semibold">{formatTime(hud.elapsedSec)}</span>
           <span className="text-slate-200/30">·</span>
           <span>
-            {hud.levelName} ({hud.rows}×{hud.cols})
+            Level {hud.levelId}/{TOTAL_LEVELS}
+          </span>
+          <span className="text-slate-200/30">·</span>
+          <span className="text-[#98a2ab]">
+            {hud.rows}×{hud.cols}
           </span>
         </div>
         <div className="flex items-center gap-2.5 text-xs tracking-wide">
@@ -72,20 +80,34 @@ export function GameHUD({
           aria-label="Maze minimap"
           className="block h-[156px] w-[156px] border border-slate-200/15 bg-[#080a0e]/85"
         />
-        <div className="pointer-events-auto flex gap-2">
+        <div className="pointer-events-auto flex flex-wrap justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={onPause}
+            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#eceae4] transition-colors hover:border-slate-200/40"
+          >
+            Pause (P)
+          </button>
           <button
             type="button"
             onClick={onToggleBrain}
-            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a]/90 px-3 py-1.5 font-mono text-[11px] text-[#eceae4] transition-colors hover:border-slate-200/40"
+            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#eceae4] transition-colors hover:border-slate-200/40"
           >
-            AI Brain (Tab)
+            AI Brain
           </button>
           <button
             type="button"
             onClick={onToggleMute}
-            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a]/90 px-3 py-1.5 font-mono text-[11px] text-[#eceae4] transition-colors hover:border-slate-200/40"
+            className="cursor-pointer whitespace-nowrap border border-slate-200/15 bg-[#10141a]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#eceae4] transition-colors hover:border-slate-200/40"
           >
-            {muted ? 'Audio: Off' : 'Audio: On'}
+            {muted ? 'Muted' : 'Audio'}
+          </button>
+          <button
+            type="button"
+            onClick={onExit}
+            className="cursor-pointer whitespace-nowrap border border-[#d9382e]/50 bg-[#241010]/90 px-2.5 py-1.5 font-mono text-[11px] text-[#f08b84] transition-colors hover:border-[#f05a50] hover:text-white"
+          >
+            Exit
           </button>
         </div>
       </div>
@@ -148,7 +170,7 @@ export function GameHUD({
 
       <div className="absolute bottom-5 right-5 text-right font-mono text-[11px] leading-relaxed text-[#98a2ab]">
         <div>WASD Move · Shift Sprint · Mouse Look</div>
-        <div>F Light · E Decoy · Space Hide · P Pause</div>
+        <div>F Light · E Decoy · Space Hide · P/Esc Pause</div>
       </div>
     </div>
   );
