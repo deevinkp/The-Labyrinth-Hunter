@@ -1,0 +1,6 @@
+{
+  "name": "The Labyrinth Hunter",
+  "description": "A first-person 3D horror-puzzle maze escape game with an adaptive A* hunting AI, shifting walls, procedural visuals, Web Audio soundscape, and a live AI Brain debug overlay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
